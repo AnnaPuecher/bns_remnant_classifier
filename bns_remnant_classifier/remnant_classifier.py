@@ -109,7 +109,7 @@ def run_classifierB_analysis(xgw, scalerB, modelB, probs=False):
         return pbh, phmns, plong
 
 
-def prepare_pos_data(posfile, is_bilby_pos=True, eos_dir=None, eos_prob=None, num_eos=None, compute_lambdas=False):
+def prepare_pos_data(posfile, is_bilby_pos=True, eos_dir=None, eos_prob=None, num_eos=None, compute_lambdas=False, iterator=tqdm):
 
     """
     Reads a posterior-samples JSON file and assembles the feature set needed
@@ -192,7 +192,7 @@ def prepare_pos_data(posfile, is_bilby_pos=True, eos_dir=None, eos_prob=None, nu
         else:
             m1, m2 = bilby.gw.conversion.total_mass_and_mass_ratio_to_component_masses(np.array(pos_event["mass_ratio"]), np.array(pos_event["total_mass_source"]))
 
-        pos_event['lambda_tilde'], lamT_weights = lambdas_from_eos(eos_dir, eos_prob, num_eos, m1, m2)
+        pos_event['lambda_tilde'], lamT_weights = lambdas_from_eos(eos_dir, eos_prob, num_eos, m1, m2, iterator=iterator)
 
     else:
         if "lambda_tilde" not in data_keys:
@@ -213,7 +213,7 @@ def prepare_pos_data(posfile, is_bilby_pos=True, eos_dir=None, eos_prob=None, nu
     return data_pos, lamT_weights
 
 
-def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is_bilby_pos=True, pos_marginalization=False, eosweights=None, eosdir=None, count='all', lamweight=None):
+def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is_bilby_pos=True, pos_marginalization=False, eosweights=None, eosdir=None, count='all', lamweight=None, iterator=tqdm):
 
     """
     Runs ClassifierA and/or ClassifierB to predict the remnant of a BNS merger,
@@ -276,7 +276,7 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
         if lamweight != 'lambda' and lamweight != 'prediction':
             raise ValueError(f'lamweight "{lamweight}" is not a valid entry. Options are "lambda" to weight lambda tilde or "prediction" to weight the classifier predictions')
 
-        total_mass, mass_ratio, effective_spin, lamT_and_weights = compute_low_lat_params(par_file, eosdir, eosweights, count)
+        total_mass, mass_ratio, effective_spin, lamT_and_weights = compute_low_lat_params(par_file, eosdir, eosweights, count, iterator=iterator)
 
         if lamweight == "lambda":
 
@@ -364,13 +364,13 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                 eosweights = str(DEFAULT_EOS_PROB)
                 logger.warning("EoS marginalization requested but no EoS posteriors file provided, reverting to default 'eos_pos_setA.txt'")
 
-            pos, lamT_and_weights = prepare_pos_data(par_file, is_bilby_pos, eosdir, eosweights, count, compute_lambdas=True)
+            pos, lamT_and_weights = prepare_pos_data(par_file, is_bilby_pos, eosdir, eosweights, count, compute_lambdas=True, iterator=iterator)
 
             sum_a = np.zeros(2)
             sum_b = np.zeros(3)
             n_samples = len(pos['Mtot'])
 
-            for mm in tqdm(range(n_samples)):
+            for mm in iterator(range(n_samples)):
                 
                 N = len(lamT_and_weights[:,mm,0])
                 lamT = lamT_and_weights[:,mm, 0]
@@ -423,11 +423,11 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                     eosweights = str(DEFAULT_EOS_PROB)
                     logger.warning("EoS marginalization requested but no EoS posteriors file provided, reverting to default 'eos_pos_setA.txt'")
        
-                pos_event, _ = prepare_pos_data(par_file, is_bilby_pos, eosdir, eosweights, count, compute_lambdas=True)
+                pos_event, _ = prepare_pos_data(par_file, is_bilby_pos, eosdir, eosweights, count, compute_lambdas=True, iterator=iterator)
 
         
             elif not pos_marginalization:
-                pos_event, _ = prepare_pos_data(par_file, is_bilby_pos)
+                pos_event, _ = prepare_pos_data(par_file, is_bilby_pos, iterator=iterator)
 
             else:
                 raise ValueError('Invalid ombination of marginalization arguments')

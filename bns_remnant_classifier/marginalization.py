@@ -7,8 +7,8 @@ import numpy as np
 import os
 import glob
 from scipy.interpolate import interp1d
-import bilby
 from tqdm import tqdm
+import bilby
 import json
 from .logging import logger
 
@@ -39,7 +39,7 @@ def get_available_eos_ids(eos_dir):
         ids.append(int(name))
     return np.array(sorted(ids))
 
-def lambdas_from_eos(eos_dir, eos_prob, num_eos, mass1_pos, mass2_pos):
+def lambdas_from_eos(eos_dir, eos_prob, num_eos, mass1_pos, mass2_pos, iterator=tqdm):
 
     """
     Function to compute mass-weighted tidal deformability for posteriors marginalizing over EoSs.
@@ -76,7 +76,7 @@ def lambdas_from_eos(eos_dir, eos_prob, num_eos, mass1_pos, mass2_pos):
 
     lamT_weights = []
 
-    for eosid in tqdm(eosids):
+    for eosid in iterator(eosids):
 
         posprob = eos_pos[eosid - 1]  
         eos_file = os.path.join(eos_dir, '%i.dat' % eosid)
@@ -120,7 +120,7 @@ def lambdas_from_eos(eos_dir, eos_prob, num_eos, mass1_pos, mass2_pos):
 
     return lamT_pos, lamT_arr
 
-def compute_low_lat_params(lowlat_file, eos_dir, eos_prob, num_eos):
+def compute_low_lat_params(lowlat_file, eos_dir, eos_prob, num_eos,iterator=tqdm):
     
     """
     Function to compute the quantities needed as input by the classifier from low-latency data.
@@ -172,7 +172,7 @@ def compute_low_lat_params(lowlat_file, eos_dir, eos_prob, num_eos):
                 "%d EoS selected for marginalization instead of the wanted %d due to ties at threshold",
                 len(eosids), num_eos)
 
-    for eosid in tqdm(eosids):
+    for eosid in iterator(eosids):
 
         posprob = eos_pos[eosid-1]
    
