@@ -118,7 +118,7 @@ def lambdas_from_eos(eos_dir, eos_prob, num_eos, mass1_pos, mass2_pos):
         weights = lamT_arr[:, mm, 1]
         lamT_pos.append(np.average(values, weights=weights))
 
-    return lamT_pos
+    return lamT_pos, lamT_arr
 
 def compute_low_lat_params(lowlat_file, eos_dir, eos_prob, num_eos):
     

@@ -15,12 +15,33 @@ from pathlib import Path
 from .marginalization import lambdas_from_eos, compute_low_lat_params
 from importlib.resources import files
 from .logging import logger
+from tqdm import tqdm
 
 # Bundled default EoS data (the subset with non-zero probability in set A)
 DEFAULT_EOS_DIR = files("bns_remnant_classifier").joinpath("eos_ns_properties_default", "MRL_default")
 DEFAULT_EOS_PROB = files("bns_remnant_classifier").joinpath("eos_ns_properties_default", "eos_pos_setA.txt")
 
-def run_classifierA_analysis(xgw, probs=False):
+def load_classifier_models():
+
+    model_path_A = files("bns_remnant_classifier").joinpath("models", "classifierA_model.pkl")
+    with model_path_A.open("rb") as f:
+        modelA = joblib.load(f)
+
+    scaler_path_A = files("bns_remnant_classifier").joinpath("models", "scaler_classifierA.pkl")
+    with scaler_path_A.open("rb") as f:
+        scalerA = joblib.load(f)
+
+    model_path_B = files("bns_remnant_classifier").joinpath("models", "classifierB_model.pkl")
+    with model_path_B.open("rb") as f:
+        modelB = joblib.load(f)
+
+    scaler_path_B = files("bns_remnant_classifier").joinpath("models", "scaler_classifierB.pkl")
+    with scaler_path_B.open("rb") as f:
+        scalerB = joblib.load(f)
+
+    return scalerA, modelA, scalerB, modelB
+    
+def run_classifierA_analysis(xgw, scalerA, modelA, probs=False):
 
     """
     Function to use ClassifierA. Reads the input features, scales them, and runs ClassifierA.
@@ -33,15 +54,7 @@ def run_classifierA_analysis(xgw, probs=False):
         - if probs=True: array of per-class probabilities as predicted by the classifier
         - if probs=False: tuple (pbh, pns) - probability of prompt collapse to black hole and neutron star remnant respectively, summing over all the predictions
     """
-
-    model_path = files("bns_remnant_classifier").joinpath("models", "classifierA_model.pkl")
-    with model_path.open("rb") as f:
-        modelA = joblib.load(f)
-    
-    scaler_path = files("bns_remnant_classifier").joinpath("models", "scaler_classifierA.pkl")
-    with scaler_path.open("rb") as f:
-        scalerA = joblib.load(f)
-
+   
     xgw_sc = scalerA.transform(xgw)
 
     if probs:
@@ -61,7 +74,7 @@ def run_classifierA_analysis(xgw, probs=False):
         return pbh, pns
 
 
-def run_classifierB_analysis(xgw, probs=False):
+def run_classifierB_analysis(xgw, scalerB, modelB, probs=False):
 
     """
     Function to use ClassifierB. Reads the input features, scales them, and runs ClassifierB.
@@ -74,14 +87,6 @@ def run_classifierB_analysis(xgw, probs=False):
         - if probs=True: array of per-class probabilities as predicted by the classifier
         - if probs=False: tuple (pbh, phmns, plong) - probability prompt collapse to black hole, formation of  ahypermassive NS, or or a long-lived NS, respectively, summing over all the predictions
     """
-
-    model_path = files("bns_remnant_classifier").joinpath("models", "classifierB_model.pkl")
-    with model_path.open("rb") as f:
-        modelB = joblib.load(f)
-
-    scaler_path = files("bns_remnant_classifier").joinpath("models", "scaler_classifierB.pkl")
-    with scaler_path.open("rb") as f:
-        scalerB = joblib.load(f)
 
     xgw_sc = scalerB.transform(xgw)
 
@@ -176,6 +181,8 @@ def prepare_pos_data(posfile, is_bilby_pos=True, eos_dir=None, eos_prob=None, nu
         else:
             raise ValueError("No spin values provided in the posteriors file! Either 'chi_eff', or 'chi_1' and 'chi_2' are needed.")
 
+    lamT_weights = None
+
     if compute_lambdas:
 
         if "mass_1_source" in data_keys and "mass_2_source" in data_keys:
@@ -185,7 +192,7 @@ def prepare_pos_data(posfile, is_bilby_pos=True, eos_dir=None, eos_prob=None, nu
         else:
             m1, m2 = bilby.gw.conversion.total_mass_and_mass_ratio_to_component_masses(np.array(pos_event["mass_ratio"]), np.array(pos_event["total_mass_source"]))
 
-        pos_event['lambda_tilde'] = lambdas_from_eos(eos_dir, eos_prob, num_eos, m1, m2)
+        pos_event['lambda_tilde'], lamT_weights = lambdas_from_eos(eos_dir, eos_prob, num_eos, m1, m2)
 
     else:
         if "lambda_tilde" not in data_keys:
@@ -199,10 +206,11 @@ def prepare_pos_data(posfile, is_bilby_pos=True, eos_dir=None, eos_prob=None, nu
                 pos_event["lambda_tilde"] = bilby.gw.conversion.lambda_1_lambda_2_to_lambda_tilde(pos_event["lambda_1"], pos_event["lambda_2"], m1, m2)
             else:
                 raise ValueError("EoS marginalization disabled but no tidal information available: provide tidal deformability posteriors or set pos_marginalization=Trueto marginalize over a set of EoS")
-
+    
     data_pos = {'Mtot':pos_event['total_mass_source'], 'LambdaTilde': pos_event['lambda_tilde'], 'ChiEff':pos_event['chi_eff'], 'Mratio_fixed':(1./np.array(pos_event['mass_ratio'])).tolist()}
+    
 
-    return data_pos
+    return data_pos, lamT_weights
 
 
 def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is_bilby_pos=True, pos_marginalization=False, eosweights=None, eosdir=None, count='all', lamweight=None):
@@ -251,6 +259,8 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
     """
     logger.info(f"Running classifier {classifiers}")
 
+    scaler_A, model_A, scaler_B, model_B = load_classifier_models()
+
     if analysis == 'lowlat':
 
         logger.info("Running on LOW-LATENCY data")
@@ -277,7 +287,7 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
 
             if "A" in classifiers:
 
-                probs = run_classifierA_analysis(data_x, probs=True)[0]
+                probs = run_classifierA_analysis(data_x, scaler_A, model_A, probs=True)[0]
                 prob_pca = probs[1]
                 prob_ns = probs[0]
 
@@ -288,7 +298,7 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
 
             if "B" in classifiers:
 
-                probs = run_classifierB_analysis(data_x, probs=True)[0]
+                probs = run_classifierB_analysis(data_x, scaler_B, model_B, probs=True)[0]
                 prob_pcb = probs[0]
                 prob_hmns = probs[1]
                 prob_long = probs[2]
@@ -312,15 +322,11 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
 
             if "A" in classifiers:
 
-                probs = run_classifierA_analysis(data_x, probs=True)
-                prob_pca = 0
-                prob_ns = 0
-
-                for ii in range(0,probs.shape[0]):
-
-                    prob_ns += probs[ii,0]*lamT_and_weights[ii,1]
-                    prob_pca += probs[ii,1]*lamT_and_weights[ii,1]
-
+                probs = run_classifierA_analysis(data_x, scaler_A, model_A, probs=True)
+                
+                prob_ns = np.average(probs[:,0], weights=lamT_and_weights[:,1])
+                prob_pca = np.average(probs[:,1], weights=lamT_and_weights[:,1])
+                
                 prob_ns /= prob_tot
                 prob_pca /= prob_tot
 
@@ -331,17 +337,11 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
 
             if "B" in classifiers:
 
-                probs = run_classifierB_analysis(data_x, probs=True)
+                probs = run_classifierB_analysis(data_x, scaler_B, model_B, probs=True)
 
-                prob_pcb = 0
-                prob_hmns = 0
-                prob_long = 0
-
-                for ii in range(0,probs.shape[0]):
-
-                    prob_pcb += probs[ii,0]*lamT_and_weights[ii,1]
-                    prob_hmns += probs[ii,1]*lamT_and_weights[ii,1]
-                    prob_long += probs[ii,2]*lamT_and_weights[ii,1]
+                prob_pcb = np.average(probs[:,0], weights=lamT_and_weights[:,1])
+                prob_hmns = np.average(probs[:,1], weights=lamT_and_weights[:,1])
+                prob_long = np.average(probs[:,2], weights=lamT_and_weights[:,1])
 
                 prob_pcb /= prob_tot
                 prob_hmns /= prob_tot
@@ -356,35 +356,97 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
 
         logger.info("Running on POSTERIORS data")
         
-        if pos_marginalization:
-
+        if pos_marginalization and lamweight=='prediction':
             if not eosdir:
                 eosdir = str(DEFAULT_EOS_DIR)
                 logger.warning("EoS marginalization requested but no EoS data provided, reverting to default 'MRL_default'")
             if not eosweights:
                 eosweights = str(DEFAULT_EOS_PROB)
                 logger.warning("EoS marginalization requested but no EoS posteriors file provided, reverting to default 'eos_pos_setA.txt'")
+
+            pos, lamT_and_weights = prepare_pos_data(par_file, is_bilby_pos, eosdir, eosweights, count, compute_lambdas=True)
+
+            sum_a = np.zeros(2)
+            sum_b = np.zeros(3)
+            n_samples = len(pos['Mtot'])
+
+            for mm in tqdm(range(n_samples)):
+                
+                N = len(lamT_and_weights[:,mm,0])
+                lamT = lamT_and_weights[:,mm, 0]
+                mtot = [pos['Mtot'][mm]] *(N)
+                chieff = [pos['ChiEff'][mm]] * (N)
+                mratio = [pos['Mratio_fixed'][mm]] * (N)
+                prob_tot = sum(lamT_and_weights[:,mm,1])
+
+                data_tmp = {'Mtot':mtot, 'LambdaTilde': lamT, 'ChiEff':chieff, 'Mratio_fixed':mratio}
+                data_x = pd.DataFrame(data_tmp)
+
+                if "A" in classifiers:
+
+                    probs = run_classifierA_analysis(data_x, scaler_A, model_A, probs=True)
+                
+                    prob_ns = np.average(probs[:,0], weights=lamT_and_weights[:,mm,1])
+                    prob_pca = np.average(probs[:,1], weights=lamT_and_weights[:,mm,1])
+                   
+                    prob_ns /= prob_tot
+                    prob_pca /= prob_tot
+
+                    sum_a += [prob_pca, prob_ns]
+
+                if "B" in classifiers:
+
+                    probs = run_classifierB_analysis(data_x, scaler_B, model_B, probs=True)
+
+                    prob_pcb = np.average(probs[:,0], weights=lamT_and_weights[:,mm,1])
+                    prob_hmns = np.average(probs[:,1], weights=lamT_and_weights[:,mm,1])
+                    prob_long = np.average(probs[:,2], weights=lamT_and_weights[:,mm,1])
+                    
+                    prob_pcb /= prob_tot
+                    prob_hmns /= prob_tot
+                    prob_long /= prob_tot
+
+                    sum_b += [prob_pcb, prob_hmns, prob_long]
+
+            probs_remn_a = (sum_a / n_samples).tolist() if "A" in classifiers else None
+            probs_remn_b = (sum_b / n_samples).tolist() if "B" in classifiers else None
+
+        
+        else:
+
+            if pos_marginalization and lamweight=='lambda':
+
+                if not eosdir:
+                    eosdir = str(DEFAULT_EOS_DIR)
+                    logger.warning("EoS marginalization requested but no EoS data provided, reverting to default 'MRL_default'")
+                if not eosweights:
+                    eosweights = str(DEFAULT_EOS_PROB)
+                    logger.warning("EoS marginalization requested but no EoS posteriors file provided, reverting to default 'eos_pos_setA.txt'")
        
-            pos_event = prepare_pos_data(par_file, is_bilby_pos, eosdir, eosweights, count, compute_lambdas=True)
+                pos_event, _ = prepare_pos_data(par_file, is_bilby_pos, eosdir, eosweights, count, compute_lambdas=True)
 
-        else:
-            pos_event = prepare_pos_data(par_file, is_bilby_pos)
+        
+            elif not pos_marginalization:
+                pos_event, _ = prepare_pos_data(par_file, is_bilby_pos)
 
-        data_x = pd.DataFrame(pos_event)
+            else:
+                raise ValueError('Invalid ombination of marginalization arguments')
 
-        if "A" in classifiers:
+            data_x = pd.DataFrame(pos_event)
 
-            prob_pca, prob_ns = run_classifierA_analysis(data_x)
-            probs_remn_a = [prob_pca, prob_ns]
-        else:
-            probs_remn_a=None
+            if "A" in classifiers:
 
-        if "B" in classifiers:
+                prob_pca, prob_ns = run_classifierA_analysis(data_x, scaler_A, model_A)
+                probs_remn_a = [prob_pca, prob_ns]
+            else:
+                probs_remn_a=None
 
-            prob_pcb, prob_hmns, prob_long = run_classifierB_analysis(data_x)
-            probs_remn_b = [prob_pcb, prob_hmns, prob_long]
-        else:
-            probs_remn_b=None
+            if "B" in classifiers:
+
+                prob_pcb, prob_hmns, prob_long = run_classifierB_analysis(data_x, scaler_B, model_B)
+                probs_remn_b = [prob_pcb, prob_hmns, prob_long]
+            else:
+                probs_remn_b=None
 
     else:
         raise ValueError(f'Analysis "{analysis}" is not a valid entry. Options are "pos" for posteriors and "lowlat" for low-latency')
