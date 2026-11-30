@@ -315,7 +315,7 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
             mtot = [total_mass] *(N)
             chieff = [effective_spin] * (N)
             mratio = [mass_ratio] * (N)
-            prob_tot = sum(lamT_and_weights[:,1])
+            #prob_tot = sum(lamT_and_weights[:,1])
 
             data_lowlat = {'Mtot':mtot, 'LambdaTilde': lamT_and_weights[:,0], 'ChiEff':chieff, 'Mratio_fixed':mratio}
             data_x = pd.DataFrame(data_lowlat)
@@ -327,8 +327,8 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                 prob_ns = np.average(probs[:,0], weights=lamT_and_weights[:,1])
                 prob_pca = np.average(probs[:,1], weights=lamT_and_weights[:,1])
                 
-                prob_ns /= prob_tot
-                prob_pca /= prob_tot
+                #prob_ns /= prob_tot
+                #prob_pca /= prob_tot
 
                 probs_remn_a = [prob_pca, prob_ns]
 
@@ -343,9 +343,9 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                 prob_hmns = np.average(probs[:,1], weights=lamT_and_weights[:,1])
                 prob_long = np.average(probs[:,2], weights=lamT_and_weights[:,1])
 
-                prob_pcb /= prob_tot
-                prob_hmns /= prob_tot
-                prob_long /= prob_tot
+                #prob_pcb /= prob_tot
+                #prob_hmns /= prob_tot
+                #prob_long /= prob_tot
 
                 probs_remn_b = [prob_pcb, prob_hmns, prob_long]
 
@@ -377,7 +377,7 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                 mtot = [pos['Mtot'][mm]] *(N)
                 chieff = [pos['ChiEff'][mm]] * (N)
                 mratio = [pos['Mratio_fixed'][mm]] * (N)
-                prob_tot = sum(lamT_and_weights[:,mm,1])
+                #prob_tot = sum(lamT_and_weights[:,mm,1])
 
                 data_tmp = {'Mtot':mtot, 'LambdaTilde': lamT, 'ChiEff':chieff, 'Mratio_fixed':mratio}
                 data_x = pd.DataFrame(data_tmp)
@@ -389,8 +389,8 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                     prob_ns = np.average(probs[:,0], weights=lamT_and_weights[:,mm,1])
                     prob_pca = np.average(probs[:,1], weights=lamT_and_weights[:,mm,1])
                    
-                    prob_ns /= prob_tot
-                    prob_pca /= prob_tot
+                    #prob_ns /= prob_tot
+                    #prob_pca /= prob_tot
 
                     sum_a += [prob_pca, prob_ns]
 
@@ -402,9 +402,9 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                     prob_hmns = np.average(probs[:,1], weights=lamT_and_weights[:,mm,1])
                     prob_long = np.average(probs[:,2], weights=lamT_and_weights[:,mm,1])
                     
-                    prob_pcb /= prob_tot
-                    prob_hmns /= prob_tot
-                    prob_long /= prob_tot
+                    #prob_pcb /= prob_tot
+                    #prob_hmns /= prob_tot
+                    #prob_long /= prob_tot
 
                     sum_b += [prob_pcb, prob_hmns, prob_long]
 
