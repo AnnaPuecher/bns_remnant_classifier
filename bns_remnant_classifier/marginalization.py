@@ -1,6 +1,6 @@
 """
 Module to handle marginalization over equations of state both in the case 
-of analysis of posterior samples and low-latency estimates
+of analysis of posterior samples and low-latency estimates.
 """
 
 import numpy as np

@@ -3,6 +3,9 @@ Module to run ClassifierA and ClassifierB from Phys.Rev.D 110 (2024) 12, 123038.
 The classifiers take as input the parameters of a BNS system and predict the remnant formed after the merger.
 Application possible both to parameters posterior samples and low-latency point estimates.
 Marginalizes over equation of state when tidal information not available.
+If marginalization is requested but no equation of state files are provided, the classifiers by default use
+the set of 10^5 equations of state from Phys.Rev.X 15 (2025) 2, 021014, with their probabilities according 
+to the constraints in "SetA".
 """
 
 import numpy as np
@@ -271,8 +274,7 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
     Raises:
         ValueError if ANALYSIS is not "pos" or "lowlat", if LAMWEIGHT is
           invalid for analysis="lowlat", if POS_MARGINALIZATION is True for
-          posterior analyses but LAMWEIGHT is not specified, or if EoS 
-          marginalization is requested without the required files.
+          posterior analyses but LAMWEIGHT is not specified.
     """
     logger.info(f"Running classifier {classifiers}")
 

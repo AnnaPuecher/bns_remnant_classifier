@@ -1,5 +1,5 @@
 """
-Module to set up and handling logging 
+Module to set up and handling logging.
 """
 import logging
 

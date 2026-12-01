@@ -12,10 +12,10 @@ installed automatically.
 
 ## Development install
 
-To work on the package itself, clone the repository from the [development github](https://github.com/AnnaPuecher/bns_remnant_classifier):
+To work on the package itself, clone the repository from the [development github](https://github.com/AnnaPuecher/bns_remnant_classifier) and install via `pip`:
 
 ```bash
 git clone https://github.com/AnnaPuecher/bns_remnant_classifier
 cd bns_remnant_classifier
-pip install -e .
+pip install .
 ```
