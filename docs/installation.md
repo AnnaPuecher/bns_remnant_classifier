@@ -12,8 +12,7 @@ installed automatically.
 
 ## Development install
 
-To work on the package itself, clone the repository and install it in
-editable mode:
+To work on the package itself, clone the repository from the [development github](https://github.com/AnnaPuecher/bns_remnant_classifier):
 
 ```bash
 git clone https://github.com/AnnaPuecher/bns_remnant_classifier
