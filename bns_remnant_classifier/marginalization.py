@@ -19,11 +19,11 @@ def compute_threshold(eos_probs, n_wanted_eos):
     Marginalization happens only over the "n_wanted_eos" with larger probability.
 
     Args:
-        - eos_probs (list): list with posterior probabilities of all the EoSs
-        - n_wanted eos (int): number of EoSs we want to marginalize over
+        eos_probs (list): list with posterior probabilities of all the EoSs
+        n_wanted_eos (int): number of EoSs we want to marginalize over
 
     Return:
-        - threshold value to impose on likelihood in order to consider the "n_wanted_eos" with largest probability
+        threshold value to impose on likelihood in order to consider the "n_wanted_eos" with largest probability
     """
     sorted_vals = np.sort(eos_probs)[::-1]
     return sorted_vals[n_wanted_eos - 1]
@@ -45,15 +45,15 @@ def lambdas_from_eos(eos_dir, eos_prob, num_eos, mass1_pos, mass2_pos, iterator=
     Function to compute mass-weighted tidal deformability for posteriors marginalizing over EoSs.
 
     Args:
-        - eos_dir (str): path to direcotry with the EoS files
-        - eos_prob (str): path to file with posterior probabilities of the employed EoS state
-        - num_eos (int or 'all'): number of EoSs we want to marginalize over; the needed threshold on likelihood is computed consequently.
+        eos_dir (str): path to directory with the EoS files
+        eos_prob (str): path to file with posterior probabilities of the employed EoS state
+        num_eos (int or 'all'): number of EoSs we want to marginalize over; the needed threshold on likelihood is computed consequently.
             If 'all', all the EoS available in MRL_default are used
-        - mass1_pos (list): mass1 posterior samples
-        - mass2_pos (list): mass2 posterior samples
+        mass1_pos (list): mass1 posterior samples
+        mass2_pos (list): mass2 posterior samples
 
     Returns:
-        - mass-weighted tidal deformbaility marginalized  over the wanted number of EoS for each masses sample
+        mass-weighted tidal deformability marginalized  over the wanted number of EoS for each masses sample
     """
 
 
@@ -126,17 +126,17 @@ def compute_low_lat_params(lowlat_file, eos_dir, eos_prob, num_eos,iterator=tqdm
     Function to compute the quantities needed as input by the classifier from low-latency data.
 
     Args:
-        - lowlat_file (str): path to file with low-latency point estimates of masses and spins, and distance estimate
-        - eos_dir (str): path to direcotry with the EoS files
-        - eos_prob (str): path to file with posterior probabilities of the employed EoS state
-        - num_eos (int or 'all'): number of EoSs we want to marginalize over; the needed threshold on likelihood is computed consequently.
+        lowlat_file (str): path to file with low-latency point estimates of masses and spins, and distance estimate
+        eos_dir (str): path to directory with the EoS files
+        eos_prob (str): path to file with posterior probabilities of the employed EoS state
+        num_eos (int or 'all'): number of EoSs we want to marginalize over; the needed threshold on likelihood is computed consequently.
             If 'all', all the EoS available in MRL_default are used
 
     Returns:
-        - total mass in source frame in units of solar masses (float) 
-        - mass ratio, following convention q>1 (float)
-        - effective inspiral spin, adimensional (float)
-        - mass-weighted tidal deformbaility for each EoS and corresponding weight in the form as a 2D array (lambda_tilde, weight)
+        total mass in source frame in units of solar masses (float) 
+        mass ratio, following convention q>1 (float)
+        effective inspiral spin, adimensional (float)
+        mass-weighted tidal deformability for each EoS and corresponding weight in the form as a 2D array (lambda_tilde, weight)
     """
 
 

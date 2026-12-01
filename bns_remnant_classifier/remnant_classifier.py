@@ -23,6 +23,16 @@ DEFAULT_EOS_PROB = files("bns_remnant_classifier").joinpath("eos_ns_properties_d
 
 def load_classifier_models():
 
+    """
+    Function to load the models and scalers for both classifier A and classifier B.
+
+    Return:
+    scalerA: scaler for classifier A
+    modelA: classifier model for classifier A
+    scalerB: scaler for classifier B
+    modelB: classifier model for classifier B
+    """
+
     model_path_A = files("bns_remnant_classifier").joinpath("models", "classifierA_model.pkl")
     with model_path_A.open("rb") as f:
         modelA = joblib.load(f)
@@ -47,12 +57,12 @@ def run_classifierA_analysis(xgw, scalerA, modelA, probs=False):
     Function to use ClassifierA. Reads the input features, scales them, and runs ClassifierA.
 
     Args:
-        - xgw (dict):  input features (total mass in source frame, mass-weighted tidal deformability, mass ratio, effective inspiral spin)
-        - probs (bool): if True, returns the porbability predicted for each class, if False returns only the most likely class (default False)
+        xgw (dict):  input features (total mass in source frame, mass-weighted tidal deformability, mass ratio, effective inspiral spin)
+        probs (bool): if True, returns the probability predicted for each class, if False returns only the most likely class (default False)
 
     Returns:
-        - if probs=True: array of per-class probabilities as predicted by the classifier
-        - if probs=False: tuple (pbh, pns) - probability of prompt collapse to black hole and neutron star remnant respectively, summing over all the predictions
+        if probs=True: array of per-class probabilities as predicted by the classifier
+        if probs=False: tuple (pbh, pns) - probability of prompt collapse to black hole and neutron star remnant respectively, summing over all the predictions
     """
    
     xgw_sc = scalerA.transform(xgw)
@@ -80,12 +90,12 @@ def run_classifierB_analysis(xgw, scalerB, modelB, probs=False):
     Function to use ClassifierB. Reads the input features, scales them, and runs ClassifierB.
 
     Args:
-        - xgw (dict):  input features (total mass in source frame, mass-weighted tidal deformability, mass ratio, effective inspiral spin)
-        - probs (bool): if True, returns the porbability predicted for each class, if False returns only the most likely class (default False)
+        xgw (dict):  input features (total mass in source frame, mass-weighted tidal deformability, mass ratio, effective inspiral spin)
+        probs (bool): if True, returns the probability predicted for each class, if False returns only the most likely class (default False)
 
     Returns:
-        - if probs=True: array of per-class probabilities as predicted by the classifier
-        - if probs=False: tuple (pbh, phmns, plong) - probability prompt collapse to black hole, formation of  ahypermassive NS, or or a long-lived NS, respectively, summing over all the predictions
+        if probs=True: array of per-class probabilities as predicted by the classifier
+        if probs=False: tuple (pbh, phmns, plong) - probability prompt collapse to black hole, formation of  ahypermassive NS, or or a long-lived NS, respectively, summing over all the predictions
     """
 
     xgw_sc = scalerB.transform(xgw)
@@ -117,33 +127,38 @@ def prepare_pos_data(posfile, is_bilby_pos=True, eos_dir=None, eos_prob=None, nu
     quantities from what is available. If compute_lambdas=True, it marginalizes lambdas over a set of EoS.
 
     Args:
-        - posfile (str or dict): path to a JSON file with posterior samples, or 
+        posfile (str or dict): path to a JSON file with posterior samples, or 
           directly a dictionary containing the posterior samples - in that
           case it is used as-is and is_bilby_pos is ignored. Must include
           either 'total_mass_source' and 'mass_ratio', or 'mass_1_source' and
           'mass_2_source', or 'chirp_mass_source' and 'mass_ratio'; and either
           'chi_eff', or 'chi_1' and 'chi_2'.
-        - is_bilby_pos (bool): if True (deafult), it assumes that the supplied posterior
+        is_bilby_pos (bool): if True (default), it assumes that the supplied posterior
           file is the result of a bilby run, it is loaded via the bilby read_in_result
-          function, otherwise as a standard *json file. Ignored if posfile is
+          function, otherwise as a standard `.json` file. Ignored if posfile is
           already a dict.
-        - eos_dir (str, optional): path to directory with EoS files. Required if
+        eos_dir (str, optional): path to directory with EoS files. Required if
           compute_lambdas is True.
-        - eos_prob (str, optional): path to file with EoS posterior probabilities.
+        eos_prob (str, optional): path to file with EoS posterior probabilities.
           Required if compute_lambdas is True.
-        - num_eos (int or 'all', optional): number of EoS to marginalize over
+        num_eos (int or 'all', optional): number of EoS to marginalize over
           (see lambdas_from_eos). Required if compute_lambdas is True.
-        - compute_lambdas (bool): if True, lambda_tilde is marginalized over the
+        compute_lambdas (bool): if True, lambda_tilde is marginalized over the
           EoS set via lambdas_from_eos. If False, lambda_tilde is instead read
           directly from posfile (either as 'lambda_tilde', or computed from
           'lambda_1'/'lambda_2') (default False).
+        iterator: allows to pass a custom iterator (default:tqdm)
+        
 
     Returns:
-        - dict with keys 'Mtot', 'LambdaTilde', 'ChiEff', 'Mratio_fixed', ready
+        dict with keys 'Mtot', 'LambdaTilde', 'ChiEff', 'Mratio_fixed', ready
           to be used as classifier input.
+        array of mass-weighted tidal deformabilities (lambda_tilde) computed for each 
+          sample and for each eos, with the corresponding weight (given by the likeliohood 
+          of the respective EoS). It is 'None' in the case of no EoS marginalization.
 
     Raises:
-        - ValueError if required mass, spin, or tidal information is missing
+        ValueError if required mass, spin, or tidal information is missing
           from posfile.
     """
 
@@ -220,40 +235,40 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
     either from posterior samples or from a low-latency point estimate.
 
     Args:
-        - classifiers (str): which classifier(s) to run - any combination of
+        classifiers (str): which classifier(s) to run - any combination of
           "A" and "B" (e.g. "A", "B", "AB") (default "A").
-        - analysis (str): "pos" to analyse posterior samples, or "lowlat" to
+        analysis (str): "pos" to analyse posterior samples, or "lowlat" to
           analyse a low-latency point estimate (default "pos").
-        - par_file (str or dict): path to the input file - a posterior-samples
+        par_file (str or dict): path to the input file - a posterior-samples
           JSON for analysis="pos", or a low-latency point-estimate JSON for
           analysis="lowlat". For analysis="pos", this can also be an
           already-loaded dict of posterior samples in which case is_bilby_pos is ignored.
-        - is_bilby_pos (bool): if True (deafult), it assumes that the supplied posterior
+        is_bilby_pos (bool): if True (default), it assumes that the supplied posterior
           file is the result of a bilby run, it is loaded via the bilby read_in_result
-          function, otherwise as a standard *json file.
-        - pos_marginalization (bool): for analysis="pos" only - if True,
+          function, otherwise as a standard `.json` file.
+        pos_marginalization (bool): for analysis="pos" only - if True,
           lambda_tilde is marginalized over a set of EoS instead of being
           read directly from par_file (default False).
-        - eosweights (str, optional): path to the EoS posterior-probability
+        eosweights (str, optional): path to the EoS posterior-probability
           file. If not provided, falls back to the bundled default
           (eos_pos_setA.txt).
-        - eosdir (str, optional): path to the directory of EoS files. If not
+        eosdir (str, optional): path to the directory of EoS files. If not
           provided, falls back to the bundled default (MRL_default).
-        - count (int or 'all'): number of EoS to marginalize over, passed
+        count (int or 'all'): number of EoS to marginalize over, passed
           through to the EoS marginalization functions (default 'all', i.e.
           every EoS available in eosdir).
-        - lamweight (str): required for analysis="lowlat" - "lambda" to
+        lamweight (str, optional): determines the EoS marginalization procedure, "lambda" to 
           weight lambda_tilde by EoS probability before classification, or
-          "prediction" to classify per-EoS and weight the resulting
-          probabilities.
+          "prediction" to classify per-EoS and weight the resulting probabilities.
+        iterator: allows to pass custom iterators (default tqdm)
 
     Returns:
-        - tuple (probs_remn_a, probs_remn_b):
-            - probs_remn_a: [p_bh, p_ns] from ClassifierA, or None if "A" not in classifiers
-            - probs_remn_b: [p_bh, p_hmns, p_long] from ClassifierB, or None if "B" not in classifiers
+        tuple (probs_remn_a, probs_remn_b):
+            probs_remn_a: [p_bh, p_ns] from ClassifierA, or None if "A" not in classifiers
+            probs_remn_b: [p_bh, p_hmns, p_long] from ClassifierB, or None if "B" not in classifiers
 
     Raises:
-        - ValueError if analysis is not "pos" or "lowlat", if lamweight is
+        ValueError if analysis is not "pos" or "lowlat", if lamweight is
           invalid for analysis="lowlat", or if EoS marginalization is
           requested without the required files.
     """
@@ -415,7 +430,7 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                 pos_event, _ = prepare_pos_data(par_file, is_bilby_pos, iterator=iterator)
 
             else:
-                raise ValueError('Invalid ombination of marginalization arguments')
+                raise ValueError('Invalid combination of marginalization arguments')
 
             data_x = pd.DataFrame(pos_event)
 
