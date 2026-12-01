@@ -26,11 +26,11 @@ def load_classifier_models():
     """
     Function to load the models and scalers for both classifier A and classifier B.
 
-    Return:
-    scalerA: scaler for classifier A
-    modelA: classifier model for classifier A
-    scalerB: scaler for classifier B
-    modelB: classifier model for classifier B
+    Returns:
+        scalerA: scaler for classifier A
+        modelA: classifier model for classifier A
+        scalerB: scaler for classifier B
+        modelB: classifier model for classifier B
     """
 
     model_path_A = files("bns_remnant_classifier").joinpath("models", "classifierA_model.pkl")
@@ -264,13 +264,15 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
 
     Returns:
         tuple (probs_remn_a, probs_remn_b):
-            probs_remn_a: [p_bh, p_ns] from ClassifierA, or None if "A" not in classifiers
-            probs_remn_b: [p_bh, p_hmns, p_long] from ClassifierB, or None if "B" not in classifiers
+            probs_remn_a: [probability prompt collapse to BH, probability of NS remnant] from ClassifierA, or None if "A" not in classifiers
+            probs_remn_b: [probability prompt collapse to BH, probability of formning a HMNS, probability of forming a long-lived NS] 
+            from ClassifierB, or None if "B" not in classifiers
 
     Raises:
-        ValueError if analysis is not "pos" or "lowlat", if lamweight is
-          invalid for analysis="lowlat", or if EoS marginalization is
-          requested without the required files.
+        ValueError if ANALYSIS is not "pos" or "lowlat", if LAMWEIGHT is
+          invalid for analysis="lowlat", if POS_MARGINALIZATION is True for
+          posterior analyses but LAMWEIGHT is not specified, or if EoS 
+          marginalization is requested without the required files.
     """
     logger.info(f"Running classifier {classifiers}")
 
