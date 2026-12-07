@@ -266,10 +266,19 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
         iterator: allows to pass custom iterators (default tqdm)
 
     Returns:
-        tuple (probs_remn_a, probs_remn_b):
-            probs_remn_a: [probability prompt collapse to BH, probability of NS remnant] from ClassifierA, or None if "A" not in classifiers
-            probs_remn_b: [probability prompt collapse to BH, probability of formning a HMNS, probability of forming a long-lived NS] 
-            from ClassifierB, or None if "B" not in classifiers
+        dict with keys 'Probs_Classifier_A' and 'Probs_Classifier_B', each
+          mapping to a dict of named probabilities:
+
+          'Probs_Classifier_A' (dict):
+              'Prompt_Collapse': probability of prompt collapse to black hole
+              'NS_Remnant': probability of neutron star remnant
+              (both None if "A" not in classifiers)
+
+          'Probs_Classifier_B' (dict):
+              'Prompt_Collapse': probability of prompt collapse to black hole
+              'HMNS': probability of forming a hypermassive neutron star
+              'Long_Lived_NS': probability of forming a long-lived neutron star
+              (all None if "B" not in classifiers)
 
     Raises:
         ValueError if ANALYSIS is not "pos" or "lowlat", if LAMWEIGHT is
@@ -279,6 +288,9 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
     logger.info(f"Running classifier {classifiers}")
 
     scaler_A, model_A, scaler_B, model_B = load_classifier_models()
+
+    probs_remn_a = {}
+    probs_remn_b = {}
 
     if analysis == 'lowlat':
 
@@ -310,10 +322,12 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                 prob_pca = probs[1]
                 prob_ns = probs[0]
 
-                probs_remn_a = [prob_pca, prob_ns]
+                probs_remn_a["Prompt_Collapse"] = prob_pca
+                probs_remn_a["NS_Remnant"] = prob_ns
 
             else:
-                probs_remn_a = None
+                probs_remn_a["Prompt_Collapse"] = None
+                probs_remn_a["NS_Remnant"] = None
 
             if "B" in classifiers:
 
@@ -322,10 +336,14 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                 prob_hmns = probs[1]
                 prob_long = probs[2]
 
-                probs_remn_b = [prob_pcb, prob_hmns, prob_long]
+                probs_remn_b["Prompt_Collapse"] = prob_pcb
+                probs_remn_b["HMNS"] = prob_hmns
+                probs_remn_b["Long_Lived_NS"] = prob_long
 
             else:
-                probs_remn_b = None
+                probs_remn_b["Prompt_Collapse"] = None
+                probs_remn_b["HMNS"] = None
+                probs_remn_b["Long_Lived_NS"] = None
 
 
         elif lamweight == 'prediction':
@@ -346,10 +364,12 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                 prob_ns = np.average(probs[:,0], weights=lamT_and_weights[:,1])
                 prob_pca = np.average(probs[:,1], weights=lamT_and_weights[:,1])
                 
-                probs_remn_a = [prob_pca, prob_ns]
+                probs_remn_a["Prompt_Collapse"] = prob_pca
+                probs_remn_a["NS_Remnant"] = prob_ns
 
             else:
-                probs_remn_a=None
+                probs_remn_a["Prompt_Collapse"] = None
+                probs_remn_a["NS_Remnant"] = None
 
             if "B" in classifiers:
 
@@ -359,10 +379,14 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                 prob_hmns = np.average(probs[:,1], weights=lamT_and_weights[:,1])
                 prob_long = np.average(probs[:,2], weights=lamT_and_weights[:,1])
 
-                probs_remn_b = [prob_pcb, prob_hmns, prob_long]
+                probs_remn_b["Prompt_Collapse"] = prob_pcb
+                probs_remn_b["HMNS"] = prob_hmns
+                probs_remn_b["Long_Lived_NS"] = prob_long
 
             else:
-                probs_remn_b = None
+                probs_remn_b["Prompt_Collapse"] = None
+                probs_remn_b["HMNS"] = None
+                probs_remn_b["Long_Lived_NS"] = None
 
     elif analysis == 'pos':
 
@@ -412,8 +436,12 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
                     
                     sum_b += [prob_pcb, prob_hmns, prob_long]
 
-            probs_remn_a = (sum_a / n_samples).tolist() if "A" in classifiers else None
-            probs_remn_b = (sum_b / n_samples).tolist() if "B" in classifiers else None
+            probs_remn_a["Prompt_Collapse"] = (sum_a / n_samples).tolist()[0] if "A" in classifiers else None
+            probs_remn_a["NS_Remnant"] = (sum_a / n_samples).tolist()[1] if "A" in classifiers else None
+            
+            probs_remn_b["Prompt_Collapse"] = (sum_b / n_samples).tolist()[0] if "B" in classifiers else None
+            probs_remn_b["HMNS"] = (sum_b / n_samples).tolist()[1] if "B" in classifiers else None
+            probs_remn_b["Long_Lived_NS"] = (sum_b / n_samples).tolist()[2] if "B" in classifiers else None
 
         
         else:
@@ -441,21 +469,27 @@ def compute_bns_remnant_probs(classifiers="A", analysis="pos", par_file=None, is
             if "A" in classifiers:
 
                 prob_pca, prob_ns = run_classifierA_analysis(data_x, scaler_A, model_A)
-                probs_remn_a = [prob_pca, prob_ns]
+                probs_remn_a["Prompt_Collapse"] = prob_pca
+                probs_remn_a["NS_Remnant"] = prob_ns
             else:
-                probs_remn_a=None
+                probs_remn_a["Prompt_Collapse"] = None
+                probs_remn_a["NS_Remnant"] = None
 
             if "B" in classifiers:
 
                 prob_pcb, prob_hmns, prob_long = run_classifierB_analysis(data_x, scaler_B, model_B)
-                probs_remn_b = [prob_pcb, prob_hmns, prob_long]
+                probs_remn_b["Prompt_Collapse"] = prob_pcb
+                probs_remn_b["HMNS"] = prob_hmns
+                probs_remn_b["Long_Lived_NS"] = prob_long
             else:
-                probs_remn_b=None
+                probs_remn_b["Prompt_Collapse"] = None
+                probs_remn_b["HMNS"] = None
+                probs_remn_b["Long_Lived_NS"] = None
 
     else:
         raise ValueError(f'Analysis "{analysis}" is not a valid entry. Options are "pos" for posteriors and "lowlat" for low-latency')
 
 
-    return probs_remn_a, probs_remn_b
+    return {"Probs_Classifier_A":probs_remn_a, "Probs_Classifier_B":probs_remn_b}
 
 
