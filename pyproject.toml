@@ -1,8 +1,8 @@
 [project]
 name = "bns_remnant_classifier"
-version = "1.0.1"
+version = "1.0.2"
 description = "Classifier for predicting the remnant of binary neutron star mergers from inspiral parameters posteriors and low-latency gravitational-wave data"
-requires-python = ">=3.12"
+requires-python = ">=3.10"
 readme = "README.md"
 license = "MIT"
 authors = [
@@ -10,6 +10,8 @@ authors = [
 keywords = ["gravitational waves", "neutron stars", "remnants", "classifier"]
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
